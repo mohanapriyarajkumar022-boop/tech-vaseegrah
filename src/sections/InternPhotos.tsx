@@ -6,7 +6,7 @@ import { motion } from 'framer-motion';
 import Image from 'next/image';
 import { items } from '@/components/constant';
 
-function InternPhoto() {
+export default function InternPhotos() {
   const [width, setWidth] = useState(0);
   const carousel = useRef(null);
 
@@ -41,4 +41,4 @@ function InternPhoto() {
   );
 }
 
-export default InternPhoto;
+
