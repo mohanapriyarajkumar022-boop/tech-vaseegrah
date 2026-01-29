@@ -1,9 +1,9 @@
+// src/app/layout.tsx
 import type { Metadata } from "next";
 import {Space_Grotesk, Space_Mono, DM_Sans} from "next/font/google";
 import "./globals.css";
 import { twMerge } from "tailwind-merge";
-import Header from "@/sections/Header";
-import { Footer } from "@/sections/Footer";
+
 import CookieConsent from "@/sections/CookieConsent";
 
 const spaceGrotesk = Space_Grotesk({
@@ -60,10 +60,7 @@ j=d.createElement(s),dl=l!='dataLayer'?\'&l=\'+l:\'\';j.async=true;j.src=
                                 "font-sans antialiased bg-[#FFF]")}>   
                                 
                                     
-        <Header />
         <main>{children}</main>
-        <CookieConsent /> {/* 👈 Inserted here */}
-        <Footer  />
         {/* Google Tag Manager (noscript) */}
         <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-MS7KVRWV"
           height="0" width="0" style={{ display: "none", visibility: "hidden" }}></iframe></noscript>

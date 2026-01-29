@@ -118,7 +118,7 @@ export const db = {
         resume: app.resume,
         paymentCompleted: app.paymentCompleted,
         paymentStatus: app.paymentStatus,
-        submittedAt: app.submittedAt || app.createdAt
+        submittedAt: app.submittedAt ? new Date(app.submittedAt) : new Date(app.createdAt)
       }));
     } catch (error) {
       console.error('Database getAllApplications error:', error);
@@ -154,7 +154,7 @@ export const db = {
         resume: application.resume,
         paymentCompleted: application.paymentCompleted,
         paymentStatus: application.paymentStatus,
-        submittedAt: application.submittedAt || application.createdAt
+        submittedAt: application.submittedAt ? new Date(application.submittedAt) : new Date(application.createdAt)
       };
     } catch (error) {
       console.error('Database getApplicationById error:', error);
@@ -190,7 +190,7 @@ export const db = {
         resume: updatedApplication.resume,
         paymentCompleted: updatedApplication.paymentCompleted,
         paymentStatus: updatedApplication.paymentStatus,
-        submittedAt: updatedApplication.submittedAt || updatedApplication.createdAt
+        submittedAt: updatedApplication.submittedAt ? new Date(updatedApplication.submittedAt) : new Date(updatedApplication.createdAt)
       };
     } catch (error) {
       console.error('Database updateApplication error:', error);

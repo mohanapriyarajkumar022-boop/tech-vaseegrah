@@ -2,7 +2,7 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import AdminDashboardSection from "@/sections/admin/AdminDashboardSection";
+import AdminDashboardClientWrapper from "@/components/admin/AdminDashboardClientWrapper";
 
 export default async function AdminInternshipsPage() {
   const isLoggedIn = (await cookies()).get("admin-auth")?.value;
@@ -11,6 +11,6 @@ export default async function AdminInternshipsPage() {
     redirect("/admin");
   }
 
-  return <AdminDashboardSection />;
+  return <AdminDashboardClientWrapper />;
 }
 

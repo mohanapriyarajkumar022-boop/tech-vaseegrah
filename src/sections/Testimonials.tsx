@@ -1,13 +1,16 @@
 "use client";
-import avatar1 from "@/assets/j.jpg";
-import avatar2 from "@/assets/v.jpg";
-import avatar3 from "@/assets/b.png";
-import avatar4 from "@/assets/s1.png";
-import avatar5 from "@/assets/m.png";
-import avatar6 from "@/assets/a.jpg";
-import avatar7 from "@/assets/j-l.jpg";
-import avatar8 from "@/assets/p.jpg";
-import avatar9 from "@/assets/s.png";
+import avatar1 from "@/assets/k.png";
+import avatar2 from "@/assets/j.jpg";
+import avatar3 from "@/assets/v.jpg";
+import avatar4 from "@/assets/b.png";
+import avatar5 from "@/assets/s1.png";
+import avatar6 from "@/assets/m.png";
+import avatar7 from "@/assets/a.jpg";
+import avatar8 from "@/assets/f.png";
+//import avatar9 from "@/assets/j-l.jpg";
+import avatar9 from "@/assets/p.jpg";
+import avatar10 from "@/assets/s.png";
+
 import Image from "next/image";
 import { twMerge } from "tailwind-merge";
 import { motion } from "framer-motion";
@@ -15,57 +18,63 @@ import React from "react";
 
 const testimonials = [
   {
-    text: " Tech vaseegrah support was too good. I really wish that tech vaseegrah should get more such challenging projects so that he can show and utilise his potential to its fullest..My best wishes  to entire Tech vaseegrah team..",
+    text: " I successfully completed my internship at Tech Vaseegrah, and it was a very valuable learning experience. During my internship, I gained practical knowledge in areas such as business software, finance concepts, and digital marketing activities including blogging and content creation. The team was supportive and provided clear guidance, which helped me understand real-world business processes. Overall, Tech Vaseegrah is a great place for students to learn, grow, and gain industry exposure.And finally I thank Tech Vaseegrah for this wonderful opportunity.",
     imageSrc: avatar1.src,
-    name: "jeganathan",
+    name: "Kukan G.k",
     username: "",
   },
   {
-    text: "I needed a website for my business then i across came at Tech vaseegrah for website developer  they developed my website very well and good customer support.I statisfied with that website. They really supported me very well.",
+    text: "I contacted Tech Vaseegrah for a custom PhonePe payment integration on our website... their team delivered the work on time with all test cases properly covered. The integration is working smoothly without any issues...I am fully satisfied with their technical knowledge. I strongly recommend them for any kind of automation work or custom app development. Great experience overall.",
     imageSrc: avatar2.src,
-    name: "Vidhya Sri",
+    name: "Jeganath Maruthai",
     username: "",
   },
   {
-    text: " i recenty subscribe F3 engine for my website. for printing my wensite orders, the application was very usefull for my business. now i dispatch more orders in a single day. thank You Tech Vaseegrah!🙏🏼 keep supporting business owners💪🏼",
+    text: "We have recently migrated our website from WooCommerce to Shopify. We have explored multiple vendors and finally decided to go with Tech Vaseegrah and it’s one of the best decisions we have made for our business. Hats off to Manikandan from their web development team for understanding our pain points in our old website and helping us build the new Webiste.",
     imageSrc: avatar3.src,
+    name: "Vignesh Palanichamy",
+    username: "",
+  },
+  {
+    text: "I recently subscribed to F3 engine for my website. The application was very useful for my business. Now I can dispatch more orders in a single day. Thank You Tech Vaseegrah!🙏🏼 keep supporting business owners💪🏼",
+    imageSrc: avatar4.src,
     name: "Balaji",
     username: "",
   },
   {
     text: "The team at Tech Vaseegrah was professional and quick. They handled everything, from design to setup, and made it super easy for me. The website turned out amazing!",
-    imageSrc: avatar4.src,
+    imageSrc: avatar5.src,
     name: "Shanmuga priya",
     username: "",
   },
   {
-    text: "Tech Vaseegrah built my website just the way I imagined. They paid attention to every detail and made sure everything worked well. Very happy with their service..!Now my website looks nice.",
-    imageSrc: avatar5.src,
-    name: "MalathiMurugan",
-    username: "",
-  },
-  {
-    text: "Tech Vaseegrah did a great job on my business website. They understood what I wanted and created a clean, professional site. The team was helpful and easy to work with. Highly recommend!",
+    text: "Excellent session.. The AI concepts were clearly explained, and the interactive exercises were helpful..learned a lot and appreciated the practical applications discusses and used.The workshop was well-organized, and i used to know lot of things like V0 , github, so many new things..wherever I stucked the team helped me especially RAJESH sir.thanks you so much for 3 day workshop.",
     imageSrc: avatar6.src,
-    name: "Ashwin",
+    name: "Madhu Madhu",
     username: "",
   },
   {
-    text: "Adopting this app for our team has streamlined our project management and improved communication across the board.",
+    text: "Tech Vaseegrah is an affordable website development company. Mr. Manikandan works very professionally and delivers exactly what I need.",
     imageSrc: avatar7.src,
-    name: "Jordan Patels",
+    name: "ArunKumar T",
+    username: "",
+  },
+  {
+    text: "I had a great learning experience as an intern at Tech Vaseegrah. I got hands-on exposure to real-time projects. This internship helped me improve my technical skills and confidence. Thankful for the opportunity.",
+    imageSrc: avatar8.src,
+    name: "Fizzah Sadhira",
     username: "",
   },
   {
     text: " Tech Vaseegrah did a great job on my website. They understood what I needed and made it look professional and easy to use. I’m really happy with their work",
-    imageSrc: avatar8.src,
+    imageSrc: avatar9.src,
     name: "Prabu shankar",
     username: "",
   },
   {
-    text: "Its user-friendly interface and robust features support our diverse needs.",
-    imageSrc: avatar9.src,
-    name: "Saravanan",
+    text: "I attended the three days workshop in tech vaseegrah .I feel that I can do anything like creating a web site i feel very proud at the moment.It show who am I. Thank you.",
+    imageSrc: avatar10.src,
+    name: "Sushanth",
     username: "",
   },
 ];
@@ -151,3 +160,4 @@ export const Testimonials = () => {
     </section>
   );
 };
+

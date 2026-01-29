@@ -25,6 +25,17 @@ import spfoods from "../assets/spfoods.png";
 import freshfoods from "../assets/freshfoods.png";
 import getamglow from "../assets/getamglow.png";
 import upcylie from "../assets/upcylie.png";
+import fabellene from "../assets/fabellene.jpeg";
+import infinitedivine from "../assets/infinitedivine.jpeg";
+import kurinjidairyfarm from "../assets/kurinjidairyfarm.jpeg";
+import geerushtoys from "../assets/geerushtoys.jpeg";
+import amudhasurabiy from "../assets/amudhasurabiy.jpeg";
+import minutesoups from "../assets/minutesoups.jpeg";
+import sbcollection from "../assets/sbcollection.jpeg";
+import brahminssecret from "../assets/brahminssecret.jpeg";
+import sgboutique from "../assets/sgboutique.jpeg";
+import ascadsolutions from "../assets/ascadsolutions.jpeg";
+
 
 // Types
 type Project = { img: string; link: string };
@@ -35,6 +46,10 @@ const categories: Category[] = [
   {
     title: "₹40,000 Websites",
     projects: [
+      { img: fabellene.src, link: "https://fabellene.com/" },
+      { img: infinitedivine.src, link: "https://infinitedivine.com/" },
+      { img: kurinjidairyfarm.src, link: "https://kurinjidairyfarm.com/" },
+      { img: geerushtoys.src, link: "https://geerushtoys.com/" },
       { img: freshfoods.src, link: "https://freshlygroundfoods.com/" },
       { img: littledevotee.src, link: "https://littledevotee.in/" },
       { img: futurenature.src, link: "https://futurenature.in/" },
@@ -47,16 +62,23 @@ const categories: Category[] = [
     title: "₹30,000 Websites",
     projects: [
       { img: getamglow.src, link: "https://getamberglow.com/" },
+      { img: amudhasurabiy.src, link: "https://amudhasurabiy.com/" },
       { img: vaseegrahveda.src, link: "https://vaseegrahveda.shop/" },
       { img: hunnybi.src, link: "https://hunnybi.com/" },
       { img: inficlothing.src, link: "https://inficlothing.in/" },
       { img: gulla.src, link: "https://gulla.ca/" },
       { img: saibariya.src, link: "https://saibariya.com/" },
+      { img: minutesoups.src, link: "https://minutesoups.com/" },
+      { img: sbcollection.src, link: "https://sbcollection.com/" },
+      { img: brahminssecret.src, link: "https://brahminssecret.com/" }
+      
     ],
   },
   {
     title: "₹20,000 Websites",
     projects: [
+      { img: sgboutique.src, link: "https://sgboutique.com/" },
+      { img: ascadsolutions.src, link: "https://ascadsolutions.com/" },
       { img: upcylie.src, link: "https://upcyclie.com/" },
       { img: spfoods.src, link: "https://srfoodproducts.com/" },
       { img: cosmichome.src, link: "https://cosmichome.in/" },

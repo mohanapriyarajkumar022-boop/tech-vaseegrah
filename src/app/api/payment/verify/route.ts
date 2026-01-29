@@ -1,6 +1,7 @@
 //src/public/api/payment/verify/route.ts
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyPaymentSignature, createRazorpayOrder } from '@/lib/payment/razorpay';
+import { verifyPaymentSignature } from '@/lib/payment/razorpay';
+import { sendPaymentSuccessfulEmail } from '@/lib/mail';
 
 export async function POST(request: NextRequest) {
   try {
@@ -23,56 +24,14 @@ export async function POST(request: NextRequest) {
     });
 
     if (isValidPayment) {
-      // Update payment status in the database
+      // Import database
       const { db } = await import('@/lib/database');
       
-      // Check if we're in test mode
-      const isTestMode = process.env.RAZORPAY_KEY_ID?.includes('test') || process.env.RAZORPAY_KEY_ID?.includes('rzp_test');
-          
-      if (isTestMode) {
-        // In test mode, we can't make external API calls, so we'll update the application directly
-        // We'll extract the applicationId from the notes that were stored when the order was created
-        // Since the order object contains the notes with applicationId, we'll need to get that information
-        
-        // For test mode, we'll update the application status directly based on the payment verification
-        // The applicationId was passed as a note when creating the order
-        
-        // Since we can't call the Razorpay API to get the order details, we need to update
-        // the application status directly
-        
-        // Look for a pending application with matching email and type
-        // Or use the applicationId if it was somehow passed
-        const allApplications = await db.getAllApplications();
-        
-        // First try to find by applicationId from the order_id (since in test mode, the order_id format might contain application info)
-        // In test mode, we'll try to extract the applicationId from the query params or session
-        // Since we're in POST request, we can't access URL params directly, so we'll need to extract from order_id
-        
-        // Look for pending application based on the razorpay_order_id that was provided
-        // In test mode, we'll use the order_id to find the application
-        const pendingApplication = allApplications.find(app => 
-          app.paymentStatus === 'Pending' && 
-          app.email && 
-          app.internshipType
-        );
-        
-        if (pendingApplication) {
-          await db.updateApplication(pendingApplication.id, {
-            paymentCompleted: true,
-            paymentStatus: 'Paid'
-          });
-        }
-        
-        return NextResponse.json({
-          success: true,
-          message: 'Payment verified successfully',
-          paymentId: razorpay_payment_id,
-          orderId: razorpay_order_id
-        });
-      }
-          
-      // Get the application details from the order notes (only in non-test mode)
-      // Get the application details from the order notes (only in non-test mode)
+      let updatedApplication = null;
+      let userEmail = '';
+      let userName = '';
+      
+      // Try to get order details from Razorpay to find the application
       try {
         const orderDetailsResponse = await fetch(
           `https://api.razorpay.com/v1/orders/${razorpay_order_id}`, 
@@ -87,56 +46,94 @@ export async function POST(request: NextRequest) {
         if (orderDetailsResponse.ok) {
           const orderDetails = await orderDetailsResponse.json();
           const applicationId = orderDetails.notes?.applicationId;
+          const email = orderDetails.notes?.email;
+          const type = orderDetails.notes?.type;
               
           if (applicationId) {
             // Update the specific application by ID
-            await db.updateApplication(applicationId, {
+            updatedApplication = await db.updateApplication(applicationId, {
               paymentCompleted: true,
               paymentStatus: 'Paid'
             });
-          } else {
-            // Fallback to email and type if application ID not available
-            const email = orderDetails.notes?.email;
-            const type = orderDetails.notes?.type;
+            
+            if (updatedApplication) {
+              userEmail = updatedApplication.email;
+              userName = updatedApplication.name;
+            }
+          } else if (email && type) {
+            // Find the most recent pending application matching the email and type
+            const allApplications = await db.getAllApplications();
+            const matchingApplications = allApplications.filter(app => 
+              app.email === email && 
+              app.internshipType === type && 
+              app.paymentStatus === 'Pending'
+            );
                 
-            if (email && type) {
-              // Find pending applications matching the email and type
-              const allApplications = await db.getAllApplications();
-              const matchingApplications = allApplications.filter(app => 
-                app.email === email && 
-                app.internshipType === type && 
-                app.paymentStatus === 'Pending'
-              );
-                  
-              // Update all matching pending applications to 'Paid'
-              for (const app of matchingApplications) {
-                await db.updateApplication(app.id, {
-                  paymentCompleted: true,
-                  paymentStatus: 'Paid'
-                });
+            // Sort by submission date (newest first)
+            matchingApplications.sort((a, b) => 
+              new Date(b.submittedAt || 0).getTime() - new Date(a.submittedAt || 0).getTime()
+            );
+                
+            // Update the most recent pending application
+            if (matchingApplications.length > 0) {
+              const appToUpdate = matchingApplications[0];
+              updatedApplication = await db.updateApplication(appToUpdate.id, {
+                paymentCompleted: true,
+                paymentStatus: 'Paid'
+              });
+              
+              if (updatedApplication) {
+                userEmail = updatedApplication.email;
+                userName = updatedApplication.name;
               }
             }
           }
-        } else {
-          console.error('Failed to fetch order details:', await orderDetailsResponse.text());
         }
       } catch (error) {
         console.error('Error fetching order details from Razorpay:', error);
         
-        // If we can't fetch from Razorpay API, try to update by looking for the pending application
-        // associated with this order ID by checking all pending applications
+        // Fallback: Find any pending application and update it
         const allApplications = await db.getAllApplications();
-        const pendingApplication = allApplications.find(app => 
-          app.paymentStatus === 'Pending' && 
-          app.email && 
-          app.internshipType
+        const pendingApplications = allApplications.filter(app => 
+          app.paymentStatus === 'Pending'
         );
         
-        if (pendingApplication) {
-          await db.updateApplication(pendingApplication.id, {
+        // Sort by submission date (newest first)
+        pendingApplications.sort((a, b) => 
+          new Date(b.submittedAt || 0).getTime() - new Date(a.submittedAt || 0).getTime()
+        );
+        
+        // Update the most recent pending application
+        if (pendingApplications.length > 0) {
+          const appToUpdate = pendingApplications[0];
+          updatedApplication = await db.updateApplication(appToUpdate.id, {
             paymentCompleted: true,
             paymentStatus: 'Paid'
           });
+          
+          if (updatedApplication) {
+            userEmail = updatedApplication.email;
+            userName = updatedApplication.name;
+          }
+        }
+      }
+      
+      // Send payment confirmation email
+      if (userEmail && updatedApplication) {
+        try {
+          await sendPaymentSuccessfulEmail(
+            userEmail, 
+            userName, 
+            updatedApplication.internshipType || 'General',
+            updatedApplication.fromDate || 'TBD',
+            updatedApplication.toDate || 'TBD',
+            razorpay_order_id,
+            updatedApplication.whatsappNumber || updatedApplication.phone
+          );
+          console.log('Payment confirmation email sent to:', userEmail);
+        } catch (emailError) {
+          console.error('Error sending payment confirmation email:', emailError);
+          // Don't fail the payment verification if email fails
         }
       }
       
@@ -144,18 +141,27 @@ export async function POST(request: NextRequest) {
         success: true,
         message: 'Payment verified successfully',
         paymentId: razorpay_payment_id,
-        orderId: razorpay_order_id
+        orderId: razorpay_order_id,
+        email: userEmail,
+        paymentStatus: 'Paid'
       });
     } else {
+      // Payment verification failed
       return NextResponse.json(
-        { error: 'Payment verification failed' },
+        { 
+          success: false,
+          error: 'Payment verification failed' 
+        },
         { status: 400 }
       );
     }
   } catch (error) {
     console.error('Error verifying payment:', error);
     return NextResponse.json(
-      { error: 'Internal server error' },
+      { 
+        success: false,
+        error: 'Internal server error' 
+      },
       { status: 500 }
     );
   }
@@ -193,6 +199,7 @@ export async function GET(request: NextRequest) {
     console.log('Creating order with data:', orderData);
 
     try {
+      const { createRazorpayOrder } = await import('@/lib/payment/razorpay');
       const order = await createRazorpayOrder(orderData);
       
       console.log('Order created:', { orderId: order.id, amount: order.amount, currency: order.currency });
@@ -215,8 +222,6 @@ export async function GET(request: NextRequest) {
     } catch (error: any) {
       console.error('Error creating Razorpay order:', error);
       
-      // Always return the error - don't use mock orders
-      // Real API calls should work with test credentials
       return NextResponse.json(
         { error: error.message || 'Failed to create payment order' },
         { status: 500 }

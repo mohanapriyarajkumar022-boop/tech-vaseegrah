@@ -115,7 +115,7 @@ export default function Hero() {
 
             {/* Font size is smaller on mobile/tablet, centered, then original size on desktop */}
             <p className="text-xl lg:text-2xl text-gray-700 leading-relaxed max-w-lg mx-auto lg:mx-0">
-            Boost your business with smart websites, AI, and software that improve efficiency, productivity, and growth
+            Boost your business with smart websites, AI, and software that improve efficiency, productivity, and growth.
             </p>
 
             {/* Buttons are centered on mobile/tablet, then left-aligned on desktop */}

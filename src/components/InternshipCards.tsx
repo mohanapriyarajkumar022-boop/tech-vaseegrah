@@ -56,6 +56,7 @@ export default function InternshipCards() {
                 src={card.src}
                 width={400}
                 height={200}
+                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 400px"
                 alt={card.title}
                 className="w-full h-48 object-cover rounded-lg"
               />

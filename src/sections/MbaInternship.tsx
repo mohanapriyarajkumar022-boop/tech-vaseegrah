@@ -5,7 +5,7 @@ import Image from "next/image";
 import { motion, Variants, useScroll, useSpring, useTransform, useInView } from "framer-motion";
 import { useRef } from "react";
 
-const MotionImage = motion(Image); 
+const MotionImage = motion.create(Image); 
 
 // Framer Motion Variants
 const heroVariant: Variants = {

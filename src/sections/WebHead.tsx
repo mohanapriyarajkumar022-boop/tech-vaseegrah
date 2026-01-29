@@ -5,7 +5,7 @@
 // import { motion, Variants, useScroll, useSpring, useTransform, useInView } from "framer-motion";
 // import { useRef } from "react";
 
-// const MotionImage = motion(Image); // Motion-wrapped Image component
+// const MotionImage = motion.create(Image); // Motion-wrapped Image component
 
 
 // const heroVariant: Variants = { // Framer Motion Variants
@@ -135,7 +135,7 @@ import {
 } from "framer-motion";
 import { useRef } from "react";
 
-const MotionImage = motion(Image); // Motion-wrapped Image component
+const MotionImage = motion.create(Image); // Motion-wrapped Image component
 
 const heroVariant: Variants = {
   start: {},

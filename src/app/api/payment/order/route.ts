@@ -195,13 +195,11 @@ export async function PUT(request: NextRequest) {
               // Get the application details to include in the email
               const applicationDetails = await db.getApplicationById(applicationId);
               if (applicationDetails) {
-                const { sendPaymentConfirmation } = await import('@/lib/utils');
-                await sendPaymentConfirmation(
+                const { sendPaymentConfirmationEmail } = await import('@/lib/email');
+                await sendPaymentConfirmationEmail(
                   applicationDetails.email,
                   applicationDetails.name,
-                  applicationDetails.internshipType,
-                  razorpay_order_id,
-                  applicationDetails.whatsappNumber || applicationDetails.phone
+                  razorpay_order_id
                 );
                 console.log('Payment confirmation email sent to:', applicationDetails.email);
               }
@@ -252,12 +250,10 @@ export async function PUT(request: NextRequest) {
               // Get the application details to include in the email
               const applicationDetails = await db.getApplicationById(applicationId);
               if (applicationDetails) {
-                const { sendPaymentFailureNotification } = await import('@/lib/utils');
+                const { sendPaymentFailureNotification } = await import('@/lib/email');
                 await sendPaymentFailureNotification(
                   applicationDetails.email,
-                  applicationDetails.name,
-                  applicationDetails.internshipType,
-                  applicationDetails.whatsappNumber || applicationDetails.phone
+                  applicationDetails.name
                 );
                 console.log('Payment failure notification email sent to:', applicationDetails.email);
               }

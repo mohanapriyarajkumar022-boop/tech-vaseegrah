@@ -15,9 +15,22 @@ import magizhamLogo from "@/assets/magizham.png";
 import mamiveeduLogo from "@/assets/mami-veedu.png";
 import samudraLogo from "@/assets/samudra.png";
 import sribariyaLogo from "@/assets/sai-bariya.png";
+import upcyclieLogo from "@/assets/upcyclie.jpg.jpeg";
+import abstractLogo from "@/assets/abstract-profile.webp";
+import annapooraniLogo from "@/assets/annapoorani.webp";
+import ScreenShot from "@/assets/screenshot.jpeg";
+import collectionLogo from "@/assets/collection.webp";
+import foodLogo from "@/assets/food.jpeg";
+import amberglowLogo from "@/assets/amberglow.png";
+import groundLogo from "@/assets/ground.jpeg";
+import logoLogo from "@/assets/logo.jpeg";
+import foodzeeLogo from "@/assets/foodzee.jpeg";
+import rathanaLogo from "@/assets/rathana.webp";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import logo from "@/assets/techvl.png";
+import littleLogo from "@/assets/little.webp";
+import screenLogo from "@/assets/screen.jpeg";
 
 // --- 1. Refactor logos into a data array for easier management ---
 const logoData = [
@@ -38,6 +51,19 @@ const logoData = [
   { src: futurenatureLogo, alt: "Future Nature", className: "h-12 md:h-16" },
   { src: nimalasLogo, alt: "Nimalas", className: "h-12 md:h-16" },
   { src: sribariyaLogo, alt: "Sri Bariya Skin Care" },
+  { src: upcyclieLogo, alt: "Upcyclie" },
+  { src: abstractLogo, alt: "Abstract Profile" },
+  { src: annapooraniLogo, alt: "Annapoorani" },
+  { src: rathanaLogo, alt: "Rathana" },
+  { src: ScreenShot, alt: "Screenshot" },
+  { src: collectionLogo, alt: "Collection" },
+  { src: foodLogo, alt: "Food" },
+  { src: amberglowLogo, alt: "Amberglow" },
+  { src: groundLogo, alt: "Ground" },
+  { src: logoLogo, alt: "Logo" },
+  { src: foodzeeLogo, alt: "Foodzee" },
+  { src: littleLogo, alt: "Little" },
+  { src: screenLogo, alt: "Screen" },
 ];
 
 export const LogoTicker = () => {

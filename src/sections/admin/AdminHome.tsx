@@ -1,3 +1,4 @@
+// src/sections/admin/AdminHome.tsx
 export default function AdminHome() {
   return (
     <div>

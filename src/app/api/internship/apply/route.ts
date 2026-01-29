@@ -1,11 +1,11 @@
 //src/app/api/internship/apply/route.ts
 import { NextRequest, NextResponse } from 'next/server';
-import { writeFile, mkdir } from 'fs/promises';
-import path from 'path';
 import { randomUUID } from 'crypto';
 import { db, InternshipApplication } from '@/lib/database';
 import { uploadFile } from '@/lib/fileUpload';
-import { ValidationError, errorResponse, successResponse } from '@/lib/errors';
+import { errorResponse, successResponse } from '@/lib/errors';
+import { sendFormSubmissionNotification } from '@/lib/email';
+import { sendPaymentSuccessfulEmail } from '@/lib/mail';
 
 export async function POST(request: NextRequest) {
   try {
@@ -27,21 +27,39 @@ export async function POST(request: NextRequest) {
     const fromDate = formData.get('fromDate') as string;
     const toDate = formData.get('toDate') as string;
     const internshipType = formData.get('internshipType') as string;
-    const paymentCompleted = formData.get('paymentCompleted') === 'true';
     
     // Validate required fields
     if (!name || !email || !phone || !college || !course || !year || !skills) {
-      return errorResponse('Missing required fields', 400);
+      return new Response(
+        JSON.stringify({ error: 'Missing required fields' }),
+        {
+          status: 400,
+          headers: {
+            'Content-Type': 'application/json',
+            'Access-Control-Allow-Origin': '*',
+            'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+            'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+          }
+        }
+      );
     }
 
     // Validate email format
     const emailRegex = /\S+@\S+\.\S+/;
     if (!emailRegex.test(email)) {
-      return errorResponse('Invalid email format', 400);
+      return new Response(
+        JSON.stringify({ error: 'Invalid email format' }),
+        {
+          status: 400,
+          headers: {
+            'Content-Type': 'application/json',
+            'Access-Control-Allow-Origin': '*',
+            'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+            'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+          }
+        }
+      );
     }
-
-    // Don't require payment to be completed before saving the application
-    // Payment will be handled separately after form submission
 
     // Handle resume file upload
     let resumePath: string | undefined;
@@ -53,11 +71,22 @@ export async function POST(request: NextRequest) {
       if (uploadResult.success && uploadResult.filePath) {
         resumePath = uploadResult.filePath;
       } else {
-        return errorResponse(uploadResult.error || 'Failed to upload resume file', 400);
+        return new Response(
+          JSON.stringify({ error: uploadResult.error || 'Failed to upload resume file' }),
+          {
+            status: 400,
+            headers: {
+              'Content-Type': 'application/json',
+              'Access-Control-Allow-Origin': '*',
+              'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+              'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+            }
+          }
+        );
       }
     }
 
-    // Create new application
+    // Create new application with PENDING payment status
     const newApplication: InternshipApplication = {
       id: randomUUID(),
       name,
@@ -74,10 +103,11 @@ export async function POST(request: NextRequest) {
       internshipDuration: internshipDuration || '',
       fromDate: fromDate || '',
       toDate: toDate || '',
-      internshipType,
+      internshipType: internshipType || 'general',
       resume: resumePath,
-      paymentCompleted: paymentCompleted,
-      paymentStatus: paymentCompleted ? 'Paid' : 'Pending',
+      // Always set to PENDING when form is submitted without payment
+      paymentCompleted: false,
+      paymentStatus: 'Pending',
       submittedAt: new Date()
     };
 
@@ -108,28 +138,74 @@ export async function POST(request: NextRequest) {
       name: newApplication.name,
       email: newApplication.email,
       internshipType: newApplication.internshipType,
+      paymentStatus: newApplication.paymentStatus,
       submittedAt: newApplication.submittedAt
     });
 
     // Send form submission notification email
     try {
-      const { sendFormSubmissionNotification } = await import('@/lib/utils');
-      await sendFormSubmissionNotification(email, name, internshipType, whatsappNumber || phone);
+      await sendFormSubmissionNotification(
+        email, 
+        name, 
+        internshipType || 'general', 
+        whatsappNumber || phone
+      );
       console.log('Form submission notification email sent to:', email);
     } catch (emailError) {
       console.error('Error sending form submission notification email:', emailError);
       // Don't fail the application submission if email fails
     }
     
+    // Send confirmation email to student from company email
+    try {
+      const { sendPaymentSuccessfulEmail } = await import('@/lib/mail');
+      await sendPaymentSuccessfulEmail(
+        email, // TO: student's email from form
+        name, // Student's name
+        internshipType || 'General', // Internship type
+        fromDate || 'TBD', // Start date
+        toDate || 'TBD', // End date
+        'Application Submitted', // Order ID placeholder
+        whatsappNumber || phone // Contact number
+      );
+      console.log('Application confirmation email sent to student:', email);
+    } catch (emailError) {
+      console.error('Error sending application confirmation email to student:', emailError);
+      // Don't fail the application submission if email fails
+    }
+    
     // Return success response
-    return successResponse({
-      success: true,
-      message: 'Application submitted successfully',
-      applicationId: newApplication.id
-    });
+    return new Response(
+      JSON.stringify({
+        success: true,
+        message: 'Application submitted successfully',
+        applicationId: newApplication.id,
+        paymentStatus: 'Pending' // Inform frontend that payment is pending
+      }),
+      {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json',
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+        }
+      }
+    );
   } catch (error) {
     console.error('Error processing internship application:', error);
-    return errorResponse('Internal server error', 500);
+    return new Response(
+      JSON.stringify({ error: 'Internal server error' }),
+      {
+        status: 500,
+        headers: {
+          'Content-Type': 'application/json',
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+        }
+      }
+    );
   }
 }
 
@@ -139,77 +215,243 @@ export async function PUT(request: NextRequest) {
     const { id, ...updateData } = body;
     
     if (!id) {
-      return errorResponse('Application ID is required', 400);
+      return new Response(
+        JSON.stringify({ error: 'Application ID is required' }),
+        {
+          status: 400,
+          headers: {
+            'Content-Type': 'application/json',
+            'Access-Control-Allow-Origin': '*',
+            'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+            'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+          }
+        }
+      );
     }
     
     // Update the application
-    const { db } = await import('@/lib/database');
     const updatedApplication = await db.updateApplication(id, updateData);
     
     if (!updatedApplication) {
-      return errorResponse('Application not found', 404);
+      return new Response(
+        JSON.stringify({ error: 'Application not found' }),
+        {
+          status: 404,
+          headers: {
+            'Content-Type': 'application/json',
+            'Access-Control-Allow-Origin': '*',
+            'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+            'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+          }
+        }
+      );
     }
     
-    return successResponse({
-      success: true,
-      message: 'Application updated successfully',
-      application: updatedApplication
-    });
+    return new Response(
+      JSON.stringify({
+        success: true,
+        message: 'Application updated successfully',
+        application: updatedApplication
+      }),
+      {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json',
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+        }
+      }
+    );
   } catch (error) {
     console.error('Error updating application:', error);
-    return errorResponse('Internal server error', 500);
+    return new Response(
+      JSON.stringify({ error: 'Internal server error' }),
+      {
+        status: 500,
+        headers: {
+          'Content-Type': 'application/json',
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+        }
+      }
+    );
   }
 }
 
 export async function PATCH(request: NextRequest) {
   try {
     const body = await request.json();
-    const { id, paymentStatus } = body;
+    const { id, paymentStatus, sendEmail = true } = body;
     
     if (!id || !paymentStatus) {
-      return errorResponse('Application ID and payment status are required', 400);
+      return new Response(
+        JSON.stringify({ error: 'Application ID and payment status are required' }),
+        {
+          status: 400,
+          headers: {
+            'Content-Type': 'application/json',
+            'Access-Control-Allow-Origin': '*',
+            'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+            'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+          }
+        }
+      );
     }
     
     if (paymentStatus !== 'Pending' && paymentStatus !== 'Processing' && paymentStatus !== 'Paid' && paymentStatus !== 'Failed') {
-      return errorResponse('Invalid payment status. Must be "Pending", "Processing", "Paid", or "Failed"', 400);
+      return new Response(
+        JSON.stringify({ error: 'Invalid payment status. Must be "Pending", "Processing", "Paid", or "Failed"' }),
+        {
+          status: 400,
+          headers: {
+            'Content-Type': 'application/json',
+            'Access-Control-Allow-Origin': '*',
+            'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+            'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+          }
+        }
+      );
     }
     
+    // Get the current application data
+    const currentApplication = await db.getApplicationById(id);
+    
+    if (!currentApplication) {
+      return new Response(
+        JSON.stringify({ error: 'Application not found' }),
+        {
+          status: 404,
+          headers: {
+            'Content-Type': 'application/json',
+            'Access-Control-Allow-Origin': '*',
+            'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+            'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+          }
+        }
+      );
+    }
+    
+    const paymentCompleted = paymentStatus === 'Paid';
+    
     // Update the application's payment status
-    const { db } = await import('@/lib/database');
     const updatedApplication = await db.updateApplication(id, {
       paymentStatus,
-      paymentCompleted: paymentStatus === 'Paid'
+      paymentCompleted
     });
     
     if (!updatedApplication) {
-      return errorResponse('Application not found', 404);
+      return new Response(
+        JSON.stringify({ error: 'Application not found' }),
+        {
+          status: 404,
+          headers: {
+            'Content-Type': 'application/json',
+            'Access-Control-Allow-Origin': '*',
+            'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+            'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+          }
+        }
+      );
     }
     
-    return successResponse({
-      success: true,
-      message: 'Payment status updated successfully',
-      application: updatedApplication
-    });
+    // Send email notification only if payment status is changing TO 'Paid' from a non-Paid status
+    // AND sendEmail flag is true (default)
+    if (paymentStatus === 'Paid' && currentApplication.paymentStatus !== 'Paid' && sendEmail) {
+      try {
+        await sendPaymentSuccessfulEmail(
+          updatedApplication.email,
+          updatedApplication.name,
+          updatedApplication.internshipType || 'General',
+          updatedApplication.fromDate || 'TBD',
+          updatedApplication.toDate || 'TBD',
+          'Status Update',
+          updatedApplication.whatsappNumber || updatedApplication.phone
+        );
+        console.log('Payment confirmation email sent to:', updatedApplication.email);
+      } catch (emailError) {
+        console.error('Error sending payment confirmation email:', emailError);
+        // Don't fail the payment status update if email fails
+      }
+    }
+    
+    return new Response(
+      JSON.stringify({
+        success: true,
+        message: 'Payment status updated successfully',
+        application: updatedApplication
+      }),
+      {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json',
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+        }
+      }
+    );
   } catch (error) {
     console.error('Error updating payment status:', error);
-    return errorResponse('Internal server error', 500);
+    return new Response(
+      JSON.stringify({ error: 'Internal server error' }),
+      {
+        status: 500,
+        headers: {
+          'Content-Type': 'application/json',
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+        }
+      }
+    );
   }
 }
 
 export async function GET(request: NextRequest) {
   try {
+    console.log('=== GET /api/internship/apply called ===');
+    console.log('Request URL:', request.url);
+    
     const { searchParams } = new URL(request.url);
     const email = searchParams.get('email');
     const type = searchParams.get('type');
+    
+    console.log('Query params:', { email, type });
     
     let applicationsForDisplay;
     
     if (email && type) {
       // Filter applications by email and type
-      const allApplications = await db.getAllApplications();
+      console.log('Fetching applications with filters:', { email, type });
+      let allApplications;
+      try {
+        console.log('Connecting to database...');
+        allApplications = await db.getAllApplications();
+        console.log('Successfully fetched', allApplications.length, 'applications from database');
+      } catch (dbError) {
+        console.error('Error fetching all applications from database:', dbError);
+        return new Response(
+          JSON.stringify({ error: 'Failed to fetch applications from database' }),
+          { 
+            status: 500,
+            headers: { 
+              'Content-Type': 'application/json',
+              'Access-Control-Allow-Origin': '*',
+              'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+              'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+            }
+          }
+        );
+      }
+      
+      console.log('Fetched', allApplications.length, 'applications with filters');
       const filteredApplications = allApplications.filter(app => 
         app.email === email && app.internshipType === type
       );
+      
+      console.log('Filtered to', filteredApplications.length, 'applications');
       
       applicationsForDisplay = filteredApplications.map((app: InternshipApplication) => ({
         id: app.id,
@@ -228,13 +470,35 @@ export async function GET(request: NextRequest) {
         fromDate: app.fromDate,
         toDate: app.toDate,
         internshipType: app.internshipType,
-        submittedAt: app.submittedAt,
+        submittedAt: app.submittedAt instanceof Date ? app.submittedAt.toISOString() : app.submittedAt,
         paymentStatus: app.paymentStatus
       }));
     } else {
-      // Return all applications (in a real app, you'd have proper authentication/authorization)
-      // For security reasons, you might want to remove sensitive data before returning
-      const allApplications = await db.getAllApplications();
+      // Return all applications
+      console.log('Fetching all applications...');
+      let allApplications;
+      try {
+        console.log('Connecting to database...');
+        allApplications = await db.getAllApplications();
+        console.log('Successfully fetched', allApplications.length, 'applications from database');
+        console.log('Sample application data:', JSON.stringify(allApplications[0], null, 2));
+      } catch (dbError) {
+        console.error('Error fetching all applications from database:', dbError);
+        return new Response(
+          JSON.stringify({ error: 'Failed to fetch applications from database' }),
+          { 
+            status: 500,
+            headers: { 
+              'Content-Type': 'application/json',
+              'Access-Control-Allow-Origin': '*',
+              'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+              'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+            }
+          }
+        );
+      }
+      
+      console.log('Fetched', allApplications.length, 'applications total');
       applicationsForDisplay = allApplications.map((app: InternshipApplication) => ({
         id: app.id,
         name: app.name,
@@ -252,14 +516,57 @@ export async function GET(request: NextRequest) {
         fromDate: app.fromDate,
         toDate: app.toDate,
         internshipType: app.internshipType,
-        submittedAt: app.submittedAt,
+        submittedAt: app.submittedAt instanceof Date ? app.submittedAt.toISOString() : app.submittedAt,
         paymentStatus: app.paymentStatus
       }));
     }
 
-    return successResponse(applicationsForDisplay);
+    console.log('Returning', applicationsForDisplay.length, 'applications');
+    
+    return new Response(
+      JSON.stringify(applicationsForDisplay),
+      { 
+        status: 200,
+        headers: { 
+          'Content-Type': 'application/json',
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+        }
+      }
+    );
   } catch (error) {
-    console.error('Error fetching applications:', error);
-    return errorResponse('Internal server error', 500);
+    console.error('=== ERROR in GET /api/internship/apply ===');
+    console.error('Error:', error);
+    console.error('Error details:', {
+      message: error instanceof Error ? error.message : 'Unknown error',
+      stack: error instanceof Error ? error.stack : undefined,
+      name: error instanceof Error ? error.name : typeof error
+    });
+    
+    return new Response(
+      JSON.stringify({ error: 'Internal server error' }),
+      { 
+        status: 500,
+        headers: { 
+          'Content-Type': 'application/json',
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+        }
+      }
+    );
   }
+}
+
+export async function OPTIONS(request: NextRequest) {
+  return new Response(JSON.stringify({}), {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/json',
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, PATCH, HEAD, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization, Cache-Control',
+    },
+  });
 }

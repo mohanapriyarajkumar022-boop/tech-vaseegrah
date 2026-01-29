@@ -1,4 +1,4 @@
-// src/lib/payment/notify/route.ts
+// src/app/api/payment/notify/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import { sendPaymentConfirmationEmail } from '@/lib/email';
 
